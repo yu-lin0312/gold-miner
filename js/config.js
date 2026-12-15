@@ -4,6 +4,7 @@ window.GoldGame = window.GoldGame || {};
  * 遊戲全域常數與設定
  */
 window.GoldGame.CONFIG = {
+  GAME_VERSION: 'v1.4.0',
   CANVAS_WIDTH: 900,
   CANVAS_HEIGHT: 600,
   GROUND_Y: 110, // 地表高度（軌道位置）

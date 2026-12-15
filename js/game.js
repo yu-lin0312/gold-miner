@@ -1329,6 +1329,10 @@ window.GoldGame = window.GoldGame || {};
   });
 
   // 啟動畫面渲染
+  const versionEl = document.getElementById('game-version');
+  if (versionEl) {
+    versionEl.textContent = CONFIG.GAME_VERSION;
+  }
   updateHud();
   requestAnimationFrame(loop);
 })(window.GoldGame);
