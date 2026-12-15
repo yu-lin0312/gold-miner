@@ -120,6 +120,35 @@ window.GoldGame.ITEM_TYPES = {
     weight: 1.0,
     color: '#ced4da',
   },
+  hourglass: {
+    name: '時鐘沙漏',
+    radius: 16,
+    value: 20,
+    weight: 1.0,
+    color: '#3bc9db',
+  },
+  spike_ball: {
+    name: '帶刺黑鐵球',
+    radius: 18,
+    value: -150,
+    weight: 1.0,
+    color: '#212529',
+  },
+  fossil: {
+    name: '恐龍化石',
+    radius: 30,
+    value: 15,
+    weight: 5.5,
+    color: '#d8cfc4',
+  },
+  golden_beetle: {
+    name: '黃金甲蟲',
+    radius: 14,
+    value: 850,
+    weight: 0.9,
+    color: '#fcc419',
+    speed: 175,
+  },
 };
 
 /**
@@ -199,15 +228,27 @@ window.GoldGame.REWARD_COUPONS = [
 ];
 
 /**
- * 計算第 level 關的目標金額
+ * 計算第 level 關的目標金額（隨關卡逐漸加速提升難度）
  * @param {number} level
  * @param {number} [playerCount=1]
  * @returns {number}
  */
 window.GoldGame.getLevelTarget = function (level, playerCount = 1) {
-  const base = 650 + (level - 1) * 550;
+  let base = 650;
+  for (let i = 2; i <= level; i++) {
+    base += 550 + (i - 2) * 120;
+  }
   if (playerCount === 2) {
     return Math.round((base * 1.5) / 50) * 50;
   }
   return base;
+};
+
+/**
+ * 計算第 level 關的限時秒數（第 4 關起縮短為 50 秒）
+ * @param {number} level
+ * @returns {number}
+ */
+window.GoldGame.getLevelDuration = function (level) {
+  return level >= 4 ? 50 : window.GoldGame.CONFIG.LEVEL_DURATION;
 };

@@ -62,6 +62,8 @@ window.GoldGame = window.GoldGame || {};
       for (let i = 0; i < smallGoldCount; i++) pool.push('gold_small');
       for (let i = 0; i < bagCount; i++) pool.push('bag');
       for (let i = 0; i < tokenCount; i++) pool.push('token');
+      pool.push('hourglass');
+      pool.push('golden_beetle');
     } else {
       // 第 1 關純粹只有黃金與石頭（外加神秘袋），第 2 關起逐步解鎖新元素增加難度
       const largeGoldCount = Math.round((2 + Math.min(2, Math.floor(level / 2))) * mult);
@@ -76,10 +78,14 @@ window.GoldGame = window.GoldGame || {};
         extraDiamonds;
       const moleCount = level >= 2 ? Math.min(3, Math.floor(level / 2)) : 0;
       const tokenCount = level >= 2 ? 1 + (level % 2) : 0;
+      const fossilCount = level >= 2 ? Math.min(2, Math.floor(level / 2)) : 0;
 
       const moleDiamondCount = level >= 4 ? Math.min(2, Math.floor(level / 3)) : 0;
       const leprechaunCount = level >= 4 ? 1 : 0;
       const tntCount = level >= 4 ? Math.min(2, Math.floor(level / 3)) : 0;
+      const spikeCount = level >= 4 ? Math.min(3, Math.floor((level - 2) / 2)) : 0;
+      const hourglassCount = level >= 4 ? 1 : 0;
+      const beetleCount = level >= 4 ? 1 : 0;
 
       for (let i = 0; i < largeGoldCount; i++) pool.push('gold_large');
       for (let i = 0; i < medGoldCount; i++) pool.push('gold_medium');
@@ -93,6 +99,10 @@ window.GoldGame = window.GoldGame || {};
       for (let i = 0; i < leprechaunCount; i++) pool.push('leprechaun');
       for (let i = 0; i < tntCount; i++) pool.push('tnt');
       for (let i = 0; i < tokenCount; i++) pool.push('token');
+      for (let i = 0; i < fossilCount; i++) pool.push('fossil');
+      for (let i = 0; i < spikeCount; i++) pool.push('spike_ball');
+      for (let i = 0; i < hourglassCount; i++) pool.push('hourglass');
+      for (let i = 0; i < beetleCount; i++) pool.push('golden_beetle');
     }
 
     const minY = CONFIG.GROUND_Y + 95;
@@ -111,7 +121,10 @@ window.GoldGame = window.GoldGame || {};
         const x = randomRange(minX, maxX);
         const y = randomRange(depthBias, maxY);
         if (!isOverlapping(x, y, spec.radius, items)) {
-          const isMover = typeKey.startsWith('mole') || typeKey === 'leprechaun';
+          const isMover =
+            typeKey.startsWith('mole') ||
+            typeKey === 'leprechaun' ||
+            typeKey === 'golden_beetle';
           const dir = Math.random() < 0.5 ? 1 : -1;
           items.push({
             type: typeKey,
@@ -187,6 +200,14 @@ window.GoldGame = window.GoldGame || {};
       drawTnt(ctx, item.radius);
     } else if (item.type === 'token') {
       drawToken(ctx, item.radius, item.sparklePhase, elapsedTime);
+    } else if (item.type === 'hourglass') {
+      drawHourglass(ctx, item.radius, item.sparklePhase, elapsedTime);
+    } else if (item.type === 'spike_ball') {
+      drawSpikeBall(ctx, item.radius);
+    } else if (item.type === 'fossil') {
+      drawFossil(ctx, item.radius, item.rotation);
+    } else if (item.type === 'golden_beetle') {
+      drawGoldenBeetle(ctx, item, isFrozen ? 0 : elapsedTime);
     }
 
     // 冷凍箱結冰效果（覆蓋半透明冰塊）
@@ -595,5 +616,153 @@ window.GoldGame = window.GoldGame || {};
     if (pulse > 0.6) {
       drawSparkle(ctx, -r * 0.35, -r * 0.35, r * 0.4, (pulse - 0.6) / 0.4);
     }
+  }
+
+  function drawHourglass(ctx, r, sparklePhase, elapsedTime) {
+    ctx.lineJoin = 'round';
+    // 上下木框
+    ctx.fillStyle = '#a86437';
+    ctx.strokeStyle = '#1b1410';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(-r * 0.72, -r * 0.92, r * 1.44, 4);
+    ctx.strokeRect(-r * 0.72, -r * 0.92, r * 1.44, 4);
+    ctx.fillRect(-r * 0.72, r * 0.68, r * 1.44, 4);
+    ctx.strokeRect(-r * 0.72, r * 0.68, r * 1.44, 4);
+
+    // 玻璃沙漏體
+    ctx.fillStyle = '#99e9f2';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.56, -r * 0.68);
+    ctx.lineTo(r * 0.56, -r * 0.68);
+    ctx.lineTo(2, 0);
+    ctx.lineTo(r * 0.56, r * 0.68);
+    ctx.lineTo(-r * 0.56, r * 0.68);
+    ctx.lineTo(-2, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 黃色沙子
+    ctx.fillStyle = '#ffe066';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.4, r * 0.64);
+    ctx.lineTo(r * 0.4, r * 0.64);
+    ctx.lineTo(0, r * 0.16);
+    ctx.closePath();
+    ctx.fill();
+
+    const pulse = Math.sin(elapsedTime * 3.5 + sparklePhase);
+    if (pulse > 0.5) {
+      drawSparkle(ctx, 0, -r * 0.35, r * 0.35, (pulse - 0.5) / 0.5);
+    }
+  }
+
+  function drawSpikeBall(ctx, r) {
+    ctx.lineJoin = 'round';
+    // 尖刺
+    ctx.fillStyle = '#adb5bd';
+    ctx.strokeStyle = '#1b1410';
+    ctx.lineWidth = 2;
+    const spikes = 8;
+    for (let i = 0; i < spikes; i++) {
+      const a = (i / spikes) * Math.PI * 2;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(-4, -r * 0.62);
+      ctx.lineTo(0, -r * 1.08);
+      ctx.lineTo(4, -r * 0.62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 黑鐵球本體
+    ctx.fillStyle = '#343a40';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 紅色警告中心點
+    ctx.fillStyle = '#fa5252';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawFossil(ctx, r, rotation) {
+    ctx.rotate(rotation * 0.2);
+    ctx.lineJoin = 'round';
+    // 深色岩塊底
+    ctx.fillStyle = '#6c584c';
+    ctx.strokeStyle = '#1b1410';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.02, r * 0.82, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 白色大骨頭化石
+    ctx.fillStyle = '#f1ebe1';
+    ctx.strokeStyle = '#1b1410';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-r * 0.48, -4, r * 0.96, 8);
+    ctx.strokeRect(-r * 0.48, -4, r * 0.96, 8);
+    for (const [bx, by] of [
+      [-r * 0.52, -5],
+      [-r * 0.52, 5],
+      [r * 0.52, -5],
+      [r * 0.52, 5],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(bx, by, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  function drawGoldenBeetle(ctx, item, elapsedTime) {
+    const r = item.radius;
+    const facing = item.vx < 0 ? -1 : 1;
+    const scuttle = Math.sin(elapsedTime * 24);
+    ctx.scale(facing, 1);
+
+    // 細小甲蟲腳
+    ctx.strokeStyle = '#1b1410';
+    ctx.lineWidth = 2;
+    for (const lx of [-5, 0, 5]) {
+      ctx.beginPath();
+      ctx.moveTo(lx, r * 0.35);
+      ctx.lineTo(lx + scuttle * 2, r * 0.85);
+      ctx.stroke();
+    }
+
+    // 亮金色甲殼
+    ctx.fillStyle = '#fcc419';
+    ctx.strokeStyle = '#1b1410';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.05, r * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 頭部與大眼反光
+    ctx.fillStyle = '#e67700';
+    ctx.beginPath();
+    ctx.arc(r * 0.72, 0, r * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#1b1410';
+    ctx.beginPath();
+    ctx.arc(r * 0.85, -3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(r * 0.88, -4, 1, 0, Math.PI * 2);
+    ctx.fill();
   }
 })(window.GoldGame);

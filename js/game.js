@@ -6,6 +6,7 @@ window.GoldGame = window.GoldGame || {};
     SHOP_ITEMS,
     REWARD_COUPONS,
     getLevelTarget,
+    getLevelDuration,
     generateLevelItems,
     updateItems,
     drawItem,
@@ -230,7 +231,7 @@ window.GoldGame = window.GoldGame || {};
     state.level = level;
     state.levelStartMoney = state.money;
     state.target = getLevelTarget(level, state.playerCount);
-    state.timeLeft = CONFIG.LEVEL_DURATION;
+    state.timeLeft = getLevelDuration(level);
     state.items = generateLevelItems(level, state.playerCount, state.hasDiamondRadar);
     state.floatingTexts = [];
     state.explosions = [];
@@ -575,7 +576,10 @@ window.GoldGame = window.GoldGame || {};
     spawnParticles(tipX, tipY, item.type === 'diamond' ? '#63d2ff' : '#f6c445', 8, 95);
 
     const isTrash =
-      item.type === 'rock_large' || item.type === 'rock_small' || item.type === 'mole';
+      item.type === 'rock_large' ||
+      item.type === 'rock_small' ||
+      item.type === 'mole' ||
+      item.type === 'fossil';
     if (isTrash) {
       state.combo = 0;
     } else {
@@ -585,7 +589,11 @@ window.GoldGame = window.GoldGame || {};
     const comboMult = state.combo >= 2 ? 1 + 0.1 * Math.min(5, state.combo - 1) : 1;
     const comboTag = state.combo >= 2 ? ` (${state.combo}連擊!)` : '';
 
-    if (item.type === 'token') {
+    if (item.type === 'hourglass') {
+      state.timeLeft += 8;
+      addEarnedMoney(item.value);
+      addFloatingText(tipX, tipY, `時間 +8秒!${comboTag}`, '#66d9e8');
+    } else if (item.type === 'token') {
       state.tokens += 1;
       const earned = Math.round(item.value * comboMult);
       addEarnedMoney(earned);
@@ -654,6 +662,19 @@ window.GoldGame = window.GoldGame || {};
       }
     }
     addFloatingText(tntItem.x, tntItem.y - 10, 'BOOM!', '#ff6b2b');
+    updateHud();
+  }
+
+  /**
+   * 鉤爪碰到帶刺黑鐵球時扣錢並暈眩
+   * @param {Object} spikeItem
+   */
+  function handleSpikeHit(spikeItem) {
+    state.combo = 0;
+    state.money = Math.max(0, state.money - 150);
+    spawnParticles(spikeItem.x, spikeItem.y, '#fa5252', 14, 150);
+    spawnParticles(spikeItem.x, spikeItem.y, '#495057', 10, 120);
+    addFloatingText(spikeItem.x, spikeItem.y - 10, '-$150 暈眩!', '#ff6b6b');
     updateHud();
   }
 
@@ -878,7 +899,8 @@ window.GoldGame = window.GoldGame || {};
         (item) => handleCollectItem(item, c),
         state.cheatMode,
         handleMiss,
-        handleTntExplosion
+        handleTntExplosion,
+        handleSpikeHit
       );
 
       // 拉回高價值物品或處於階段 4（維加斯傳說大亨）時冒出閃光星塵

@@ -42,6 +42,7 @@ window.GoldGame = window.GoldGame || {};
       this.wheelAngle = 0;
       this.winchAngle = 0;
       this.moveDir = 0;
+      this.stunTimer = 0;
 
       this.hookState = 'swing'; // 'swing' | 'extend' | 'retract'
       this.angle = 0;
@@ -77,7 +78,7 @@ window.GoldGame = window.GoldGame || {};
      * 發射鉤爪
      */
     launch() {
-      if (this.hookState === 'swing') {
+      if (this.hookState === 'swing' && this.stunTimer <= 0) {
         this.hookState = 'extend';
       }
     }
@@ -105,13 +106,30 @@ window.GoldGame = window.GoldGame || {};
      * @param {boolean} [isCheat=false] 是否開啟作弊模式
      * @param {() => void} [onMiss] 空鉤收回時的回呼
      * @param {(item: Object) => void} [onTntHit] 碰到 TNT 時的引爆回呼
+     * @param {(item: Object) => void} [onSpikeHit] 碰到帶刺黑鐵球時的回呼
      */
-    update(dt, moveInput, items, hasStrength, onCollect, isCheat = false, onMiss, onTntHit) {
-      // 只有鉤爪在擺動待機時，礦車才能左右移動
+    update(
+      dt,
+      moveInput,
+      items,
+      hasStrength,
+      onCollect,
+      isCheat = false,
+      onMiss,
+      onTntHit,
+      onSpikeHit
+    ) {
+      if (this.stunTimer > 0) {
+        this.stunTimer = Math.max(0, this.stunTimer - dt);
+      }
+
+      // 只有鉤爪在擺動待機且未暈眩時，礦車才能左右移動
       if (this.hookState === 'swing') {
         let dir = 0;
-        if (moveInput.left) dir -= 1;
-        if (moveInput.right) dir += 1;
+        if (this.stunTimer <= 0) {
+          if (moveInput.left) dir -= 1;
+          if (moveInput.right) dir += 1;
+        }
         this.moveDir = dir;
 
         if (dir !== 0) {
@@ -156,6 +174,12 @@ window.GoldGame = window.GoldGame || {};
             if (item.type === 'tnt') {
               this.hookState = 'retract';
               if (onTntHit) onTntHit(item);
+              return;
+            }
+            if (item.type === 'spike_ball') {
+              this.hookState = 'retract';
+              this.stunTimer = 2.0;
+              if (onSpikeHit) onSpikeHit(item);
               return;
             }
             this.grabbedItem = item;
@@ -340,6 +364,22 @@ window.GoldGame = window.GoldGame || {};
 
       // 老礦工（站在車台右側操作捲線輪）
       drawOldMiner(ctx, 16, -2, this.bodyColor, this.winchAngle, this.tier, elapsedTime);
+
+      // 暈眩狀態：頭頂旋轉黃色小星星
+      if (this.stunTimer > 0) {
+        for (let s = 0; s < 3; s++) {
+          const sa = elapsedTime * 6 + (s * Math.PI * 2) / 3;
+          const sx = 16 + Math.cos(sa) * 16;
+          const sy = -68 + Math.sin(sa) * 5;
+          ctx.fillStyle = '#ffe066';
+          ctx.strokeStyle = '#1b1410';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
 
       // 捲線輪絞盤（架在車台左側，對應繩索起點 x - 14）
       drawWinch(ctx, -14, -18, this.winchAngle, this.tier);
