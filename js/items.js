@@ -38,16 +38,18 @@ window.GoldGame = window.GoldGame || {};
    * 根據關卡編號與玩家人數生成地底物品清單
    * @param {number} level
    * @param {number} [playerCount=1]
+   * @param {boolean} [hasDiamondRadar=false]
    * @returns {Array<Object>}
    */
-  ns.generateLevelItems = function (level, playerCount = 1) {
+  ns.generateLevelItems = function (level, playerCount = 1, hasDiamondRadar = false) {
     const items = [];
     const pool = [];
     const mult = playerCount === 2 ? 1.4 : 1;
+    const extraDiamonds = hasDiamondRadar ? (playerCount === 2 ? 4 : 3) : 0;
 
     // 每 3 關為「鑽石狂歡」獎勵特殊關
     if (level % 3 === 0) {
-      const diamondCount = Math.round(7 * mult);
+      const diamondCount = Math.round(7 * mult) + extraDiamonds;
       const moleDiamondCount = Math.round(3 * mult);
       const medGoldCount = Math.round(3 * mult);
       const smallGoldCount = Math.round(4 * mult);
@@ -69,7 +71,9 @@ window.GoldGame = window.GoldGame || {};
       const rockSmallCount = 3 + Math.min(3, level);
       const bagCount = level === 1 ? 1 : 1 + (level % 2) + (playerCount === 2 ? 1 : 0);
 
-      const diamondCount = level >= 2 ? Math.min(5, Math.floor(level / 2) + (playerCount === 2 ? 1 : 0)) : 0;
+      const diamondCount =
+        (level >= 2 ? Math.min(5, Math.floor(level / 2) + (playerCount === 2 ? 1 : 0)) : 0) +
+        extraDiamonds;
       const moleCount = level >= 2 ? Math.min(3, Math.floor(level / 2)) : 0;
       const tokenCount = level >= 2 ? 1 + (level % 2) : 0;
 

@@ -130,7 +130,14 @@ window.GoldGame = window.GoldGame || {};
     hasClover: false,
     hasRockBook: false,
     hasFreeze: false,
-    boughtThisShop: { strength: false, clover: false, rock_book: false, freeze: false },
+    hasDiamondRadar: false,
+    boughtThisShop: {
+      strength: false,
+      clover: false,
+      rock_book: false,
+      freeze: false,
+      diamond_radar: false,
+    },
     isSpinning: false,
     items: [],
     floatingTexts: [],
@@ -194,6 +201,7 @@ window.GoldGame = window.GoldGame || {};
     state.hasClover = false;
     state.hasRockBook = false;
     state.hasFreeze = false;
+    state.hasDiamondRadar = false;
     state.storyCompleted = false;
     startLevel(1);
   }
@@ -223,7 +231,7 @@ window.GoldGame = window.GoldGame || {};
     state.levelStartMoney = state.money;
     state.target = getLevelTarget(level, state.playerCount);
     state.timeLeft = CONFIG.LEVEL_DURATION;
-    state.items = generateLevelItems(level, state.playerCount);
+    state.items = generateLevelItems(level, state.playerCount, state.hasDiamondRadar);
     state.floatingTexts = [];
     state.explosions = [];
     state.particles = [];
@@ -711,7 +719,14 @@ window.GoldGame = window.GoldGame || {};
     state.hasClover = false;
     state.hasRockBook = false;
     state.hasFreeze = false;
-    state.boughtThisShop = { strength: false, clover: false, rock_book: false, freeze: false };
+    state.hasDiamondRadar = false;
+    state.boughtThisShop = {
+      strength: false,
+      clover: false,
+      rock_book: false,
+      freeze: false,
+      diamond_radar: false,
+    };
     slotResultEl.textContent = '';
 
     renderShop();
@@ -782,7 +797,8 @@ window.GoldGame = window.GoldGame || {};
         (item.id === 'strength' && state.boughtThisShop.strength) ||
         (item.id === 'clover' && state.boughtThisShop.clover) ||
         (item.id === 'rock_book' && state.boughtThisShop.rock_book) ||
-        (item.id === 'freeze' && state.boughtThisShop.freeze);
+        (item.id === 'freeze' && state.boughtThisShop.freeze) ||
+        (item.id === 'diamond_radar' && state.boughtThisShop.diamond_radar);
 
       const row = document.createElement('div');
       row.className = 'shop-row';
@@ -820,6 +836,9 @@ window.GoldGame = window.GoldGame || {};
         } else if (item.id === 'freeze') {
           state.hasFreeze = true;
           state.boughtThisShop.freeze = true;
+        } else if (item.id === 'diamond_radar') {
+          state.hasDiamondRadar = true;
+          state.boughtThisShop.diamond_radar = true;
         }
         updateHud();
         renderShop();

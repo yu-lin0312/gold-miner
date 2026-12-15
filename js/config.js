@@ -156,6 +156,12 @@ window.GoldGame.SHOP_ITEMS = [
     description: '下一關把地底動物全部凍住不會亂跑',
     basePrice: 180,
   },
+  {
+    id: 'diamond_radar',
+    name: '鑽石探測儀',
+    description: '下一關地底額外多出現 3 顆鑽石',
+    basePrice: 240,
+  },
 ];
 
 /**
