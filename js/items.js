@@ -22,7 +22,7 @@ window.GoldGame = window.GoldGame || {};
    * @returns {boolean}
    */
   function isOverlapping(x, y, radius, existing) {
-    const padding = 14;
+    const padding = 8;
     for (const item of existing) {
       const dx = x - item.x;
       const dy = y - item.y;
@@ -65,44 +65,45 @@ window.GoldGame = window.GoldGame || {};
       pool.push('hourglass');
       pool.push('golden_beetle');
     } else {
-      // 第 1 關純粹只有黃金與石頭（外加神秘袋），第 2 關起逐步解鎖新元素增加難度
+      // 第 1 關以黃金、石頭為主（加 1 個時鐘沙漏體驗），第 2 關起逐步解鎖各類特別物品與陷阱
       const largeGoldCount = Math.round((2 + Math.min(2, Math.floor(level / 2))) * mult);
       const medGoldCount = Math.round((3 + Math.min(3, level)) * mult);
       const smallGoldCount = Math.round((4 + Math.min(3, level)) * mult);
-      const rockLargeCount = Math.round((2 + Math.min(3, Math.floor(level / 2))) * mult);
-      const rockSmallCount = 3 + Math.min(3, level);
+      const rockLargeCount = Math.round((2 + Math.min(2, Math.floor(level / 2))) * mult);
+      const rockSmallCount = 3 + Math.min(2, level);
       const bagCount = level === 1 ? 1 : 1 + (level % 2) + (playerCount === 2 ? 1 : 0);
 
+      const hourglassCount = level === 1 || level >= 3 ? 1 : 0;
       const diamondCount =
         (level >= 2 ? Math.min(5, Math.floor(level / 2) + (playerCount === 2 ? 1 : 0)) : 0) +
         extraDiamonds;
       const moleCount = level >= 2 ? Math.min(3, Math.floor(level / 2)) : 0;
       const tokenCount = level >= 2 ? 1 + (level % 2) : 0;
       const fossilCount = level >= 2 ? Math.min(2, Math.floor(level / 2)) : 0;
+      const spikeCount = level >= 2 ? Math.min(3, Math.floor(level / 2)) : 0;
 
       const moleDiamondCount = level >= 4 ? Math.min(2, Math.floor(level / 3)) : 0;
       const leprechaunCount = level >= 4 ? 1 : 0;
       const tntCount = level >= 4 ? Math.min(2, Math.floor(level / 3)) : 0;
-      const spikeCount = level >= 4 ? Math.min(3, Math.floor((level - 2) / 2)) : 0;
-      const hourglassCount = level >= 4 ? 1 : 0;
       const beetleCount = level >= 4 ? 1 : 0;
 
+      // 優先放入特別物品與新元素，確保不會因空間滿而被略過
+      for (let i = 0; i < hourglassCount; i++) pool.push('hourglass');
+      for (let i = 0; i < spikeCount; i++) pool.push('spike_ball');
+      for (let i = 0; i < beetleCount; i++) pool.push('golden_beetle');
+      for (let i = 0; i < fossilCount; i++) pool.push('fossil');
+      for (let i = 0; i < tntCount; i++) pool.push('tnt');
+      for (let i = 0; i < leprechaunCount; i++) pool.push('leprechaun');
+      for (let i = 0; i < moleDiamondCount; i++) pool.push('mole_diamond');
+      for (let i = 0; i < moleCount; i++) pool.push('mole');
+      for (let i = 0; i < tokenCount; i++) pool.push('token');
+      for (let i = 0; i < diamondCount; i++) pool.push('diamond');
+      for (let i = 0; i < bagCount; i++) pool.push('bag');
       for (let i = 0; i < largeGoldCount; i++) pool.push('gold_large');
       for (let i = 0; i < medGoldCount; i++) pool.push('gold_medium');
       for (let i = 0; i < smallGoldCount; i++) pool.push('gold_small');
       for (let i = 0; i < rockLargeCount; i++) pool.push('rock_large');
       for (let i = 0; i < rockSmallCount; i++) pool.push('rock_small');
-      for (let i = 0; i < diamondCount; i++) pool.push('diamond');
-      for (let i = 0; i < bagCount; i++) pool.push('bag');
-      for (let i = 0; i < moleCount; i++) pool.push('mole');
-      for (let i = 0; i < moleDiamondCount; i++) pool.push('mole_diamond');
-      for (let i = 0; i < leprechaunCount; i++) pool.push('leprechaun');
-      for (let i = 0; i < tntCount; i++) pool.push('tnt');
-      for (let i = 0; i < tokenCount; i++) pool.push('token');
-      for (let i = 0; i < fossilCount; i++) pool.push('fossil');
-      for (let i = 0; i < spikeCount; i++) pool.push('spike_ball');
-      for (let i = 0; i < hourglassCount; i++) pool.push('hourglass');
-      for (let i = 0; i < beetleCount; i++) pool.push('golden_beetle');
     }
 
     const minY = CONFIG.GROUND_Y + 95;
@@ -117,7 +118,7 @@ window.GoldGame = window.GoldGame || {};
       const depthBias = spec.weight >= 4 ? minY + 130 : minY;
 
       let placed = false;
-      for (let attempt = 0; attempt < 35; attempt++) {
+      for (let attempt = 0; attempt < 60; attempt++) {
         const x = randomRange(minX, maxX);
         const y = randomRange(depthBias, maxY);
         if (!isOverlapping(x, y, spec.radius, items)) {
