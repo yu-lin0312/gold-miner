@@ -365,6 +365,35 @@ window.GoldGame = window.GoldGame || {};
     const outline = '#1b1410';
     const shirt = shirtColor === '#3c6e91' ? '#427aa1' : '#cc7e33';
 
+    const spriteKey = shirtColor === '#3c6e91' ? 'miner_2p' : 'miner_1p';
+    const sprite = ns.getSprite ? ns.getSprite(spriteKey) : null;
+    if (sprite) {
+      const targetH = 66;
+      const drawW = (sprite.naturalWidth / sprite.naturalHeight) * targetH;
+      const bob = Math.abs(Math.sin(winchAngle)) * 2;
+      ctx.drawImage(sprite, -drawW / 2, -targetH + 4 - bob, drawW, targetH);
+
+      // 階段 4 頭頂黃金皇冠
+      if (tier >= 4) {
+        ctx.fillStyle = '#f6c445';
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-10, -targetH + 4 - bob);
+        ctx.lineTo(-11, -targetH - 8 - bob);
+        ctx.lineTo(-5, -targetH - 2 - bob);
+        ctx.lineTo(0, -targetH - 11 - bob);
+        ctx.lineTo(5, -targetH - 2 - bob);
+        ctx.lineTo(11, -targetH - 8 - bob);
+        ctx.lineTo(10, -targetH + 4 - bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
     // 雙腳與褲子
     ctx.fillStyle = '#7a4f2d';
     ctx.strokeStyle = outline;

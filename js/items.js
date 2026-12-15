@@ -220,38 +220,61 @@ window.GoldGame = window.GoldGame || {};
     ctx.restore();
   }
 
-  function drawGold(ctx, r, color, rotation, sparklePhase, elapsedTime) {
-    ctx.save();
-    ctx.rotate(rotation * 0.25);
-    ctx.beginPath();
-    const sides = 7;
-    for (let i = 0; i < sides; i++) {
-      const angle = (i / sides) * Math.PI * 2;
-      const dist = r * (i % 2 === 0 ? 1 : 0.84);
-      const px = Math.cos(angle) * dist;
-      const py = Math.sin(angle) * dist;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+  /**
+   * 依原始比例置中繪製圖片素材
+   */
+  function drawSpriteCentered(ctx, img, targetSize) {
+    const aspect = img.naturalWidth / img.naturalHeight;
+    let drawW = targetSize;
+    let drawH = targetSize;
+    if (aspect > 1) {
+      drawH = targetSize / aspect;
+    } else {
+      drawW = targetSize * aspect;
     }
-    ctx.closePath();
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#99680b';
-    ctx.stroke();
+    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+  }
 
-    // 底部暗面陰影
-    ctx.beginPath();
-    ctx.arc(r * 0.12, r * 0.18, r * 0.65, 0.2, Math.PI - 0.2);
-    ctx.fillStyle = 'rgba(130, 78, 0, 0.28)';
-    ctx.fill();
+  function drawGold(ctx, r, color, rotation, sparklePhase, elapsedTime) {
+    const sprite = ns.getSprite ? ns.getSprite('gold') : null;
+    if (sprite) {
+      ctx.save();
+      ctx.rotate(rotation * 0.15);
+      drawSpriteCentered(ctx, sprite, r * 2.15);
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.rotate(rotation * 0.25);
+      ctx.beginPath();
+      const sides = 7;
+      for (let i = 0; i < sides; i++) {
+        const angle = (i / sides) * Math.PI * 2;
+        const dist = r * (i % 2 === 0 ? 1 : 0.84);
+        const px = Math.cos(angle) * dist;
+        const py = Math.sin(angle) * dist;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#99680b';
+      ctx.stroke();
 
-    // 高光
-    ctx.beginPath();
-    ctx.arc(-r * 0.28, -r * 0.25, r * 0.22, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 250, 210, 0.6)';
-    ctx.fill();
-    ctx.restore();
+      // 底部暗面陰影
+      ctx.beginPath();
+      ctx.arc(r * 0.12, r * 0.18, r * 0.65, 0.2, Math.PI - 0.2);
+      ctx.fillStyle = 'rgba(130, 78, 0, 0.28)';
+      ctx.fill();
+
+      // 高光
+      ctx.beginPath();
+      ctx.arc(-r * 0.28, -r * 0.25, r * 0.22, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 250, 210, 0.6)';
+      ctx.fill();
+      ctx.restore();
+    }
 
     // 定期閃出星芒
     const pulse = Math.sin(elapsedTime * 2.6 + sparklePhase);
@@ -262,6 +285,13 @@ window.GoldGame = window.GoldGame || {};
   }
 
   function drawRock(ctx, r, color, rotation) {
+    const sprite = ns.getSprite ? ns.getSprite('rock') : null;
+    if (sprite) {
+      ctx.rotate(rotation * 0.15);
+      drawSpriteCentered(ctx, sprite, r * 2.1);
+      return;
+    }
+
     ctx.rotate(rotation);
     ctx.beginPath();
     const points = 6;
@@ -291,27 +321,32 @@ window.GoldGame = window.GoldGame || {};
   }
 
   function drawDiamond(ctx, r, color, sparklePhase, elapsedTime) {
-    ctx.beginPath();
-    ctx.moveTo(0, -r);
-    ctx.lineTo(r * 0.95, -r * 0.15);
-    ctx.lineTo(0, r);
-    ctx.lineTo(-r * 0.95, -r * 0.15);
-    ctx.closePath();
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#d4f5ff';
-    ctx.stroke();
+    const sprite = ns.getSprite ? ns.getSprite('diamond') : null;
+    if (sprite) {
+      drawSpriteCentered(ctx, sprite, r * 2.25);
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r * 0.95, -r * 0.15);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-r * 0.95, -r * 0.15);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#d4f5ff';
+      ctx.stroke();
 
-    // 內部切面線
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.95, -r * 0.15);
-    ctx.lineTo(r * 0.95, -r * 0.15);
-    ctx.moveTo(0, -r);
-    ctx.lineTo(0, r);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+      // 內部切面線
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.95, -r * 0.15);
+      ctx.lineTo(r * 0.95, -r * 0.15);
+      ctx.moveTo(0, -r);
+      ctx.lineTo(0, r);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
 
     // 鑽石閃光（頻率比金塊高）
     const pulse = Math.sin(elapsedTime * 4.0 + sparklePhase);
@@ -360,54 +395,63 @@ window.GoldGame = window.GoldGame || {};
     const runCycle = Math.sin(elapsedTime * 14);
     ctx.scale(facing, 1);
 
-    // 奔跑小腳
-    ctx.fillStyle = '#e0a988';
-    ctx.beginPath();
-    ctx.ellipse(-6 + runCycle * 3, r * 0.65, 5, 3, 0, 0, Math.PI * 2);
-    ctx.ellipse(6 - runCycle * 3, r * 0.65, 5, 3, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const sprite = ns.getSprite ? ns.getSprite('mole') : null;
+    if (sprite) {
+      const bob = elapsedTime > 0 ? Math.abs(runCycle) * 2.5 : 0;
+      ctx.save();
+      ctx.translate(0, -bob);
+      drawSpriteCentered(ctx, sprite, r * 2.4);
+      ctx.restore();
+    } else {
+      // 奔跑小腳
+      ctx.fillStyle = '#e0a988';
+      ctx.beginPath();
+      ctx.ellipse(-6 + runCycle * 3, r * 0.65, 5, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(6 - runCycle * 3, r * 0.65, 5, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-    // 圓滾身體
-    ctx.fillStyle = item.color;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 1.05, r * 0.78, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#4a2c1b';
-    ctx.stroke();
+      // 圓滾身體
+      ctx.fillStyle = item.color;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.05, r * 0.78, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#4a2c1b';
+      ctx.stroke();
 
-    // 淺色肚皮
-    ctx.fillStyle = '#c89e82';
-    ctx.beginPath();
-    ctx.ellipse(2, r * 0.18, r * 0.55, r * 0.4, 0, 0, Math.PI * 2);
-    ctx.fill();
+      // 淺色肚皮
+      ctx.fillStyle = '#c89e82';
+      ctx.beginPath();
+      ctx.ellipse(2, r * 0.18, r * 0.55, r * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-    // 小耳朵
-    ctx.fillStyle = '#6b422b';
-    ctx.beginPath();
-    ctx.arc(-4, -r * 0.62, 4, 0, Math.PI * 2);
-    ctx.fill();
+      // 小耳朵
+      ctx.fillStyle = '#6b422b';
+      ctx.beginPath();
+      ctx.arc(-4, -r * 0.62, 4, 0, Math.PI * 2);
+      ctx.fill();
 
-    // 眼睛
-    ctx.fillStyle = '#1b1410';
-    ctx.beginPath();
-    ctx.arc(r * 0.45, -r * 0.22, 2.3, 0, Math.PI * 2);
-    ctx.fill();
+      // 眼睛
+      ctx.fillStyle = '#1b1410';
+      ctx.beginPath();
+      ctx.arc(r * 0.45, -r * 0.22, 2.3, 0, Math.PI * 2);
+      ctx.fill();
 
-    // 粉紅小鼻子
-    ctx.fillStyle = '#f48fb1';
-    ctx.beginPath();
-    ctx.arc(r * 0.98, -r * 0.02, 3.2, 0, Math.PI * 2);
-    ctx.fill();
+      // 粉紅小鼻子
+      ctx.fillStyle = '#f48fb1';
+      ctx.beginPath();
+      ctx.arc(r * 0.98, -r * 0.02, 3.2, 0, Math.PI * 2);
+      ctx.fill();
 
-    // 門牙
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(r * 0.65, r * 0.14, 3, 4);
+      // 門牙
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(r * 0.65, r * 0.14, 3, 4);
+    }
 
     // 叼著鑽石的土撥鼠
     if (item.type === 'mole_diamond') {
       ctx.save();
-      ctx.translate(r * 1.15, r * 0.18);
+      ctx.translate(r * 1.05, r * 0.15);
       drawDiamond(ctx, 8, '#63d2ff', item.sparklePhase, elapsedTime);
       ctx.restore();
     }
@@ -418,6 +462,16 @@ window.GoldGame = window.GoldGame || {};
     const facing = item.vx < 0 ? -1 : 1;
     const swing = Math.sin(elapsedTime * 10) * 0.35;
     ctx.scale(facing, 1);
+
+    const sprite = ns.getSprite ? ns.getSprite('leprechaun') : null;
+    if (sprite) {
+      const bob = elapsedTime > 0 ? Math.abs(Math.sin(elapsedTime * 10)) * 2.5 : 0;
+      ctx.save();
+      ctx.translate(0, -bob);
+      drawSpriteCentered(ctx, sprite, r * 2.7);
+      ctx.restore();
+      return;
+    }
 
     // 綠色身體
     ctx.fillStyle = '#2f9e44';
@@ -468,6 +522,12 @@ window.GoldGame = window.GoldGame || {};
   }
 
   function drawTnt(ctx, r) {
+    const sprite = ns.getSprite ? ns.getSprite('tnt') : null;
+    if (sprite) {
+      drawSpriteCentered(ctx, sprite, r * 2.35);
+      return;
+    }
+
     // 紅色炸藥木桶
     ctx.fillStyle = '#e03131';
     ctx.strokeStyle = '#1b1410';

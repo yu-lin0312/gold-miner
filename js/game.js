@@ -1,7 +1,16 @@
 window.GoldGame = window.GoldGame || {};
 
 (function (ns) {
-  const { CONFIG, SHOP_ITEMS, getLevelTarget, generateLevelItems, updateItems, drawItem, Cart } = ns;
+  const {
+    CONFIG,
+    SHOP_ITEMS,
+    REWARD_COUPONS,
+    getLevelTarget,
+    generateLevelItems,
+    updateItems,
+    drawItem,
+    Cart,
+  } = ns;
 
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
@@ -14,12 +23,15 @@ window.GoldGame = window.GoldGame || {};
   const hudBombs = document.getElementById('hud-bombs');
   const hudTokens = document.getElementById('hud-tokens');
   const btnBomb = document.getElementById('btn-bomb');
+  const btnCoupons = document.getElementById('btn-coupons');
+  const couponBadge = document.getElementById('coupon-badge');
 
   const overlayStart = document.getElementById('overlay-start');
   const overlayShop = document.getElementById('overlay-shop');
   const overlayGameOver = document.getElementById('overlay-gameover');
   const overlayStory = document.getElementById('overlay-story');
   const overlayVictory = document.getElementById('overlay-victory');
+  const overlayCoupons = document.getElementById('overlay-coupons');
 
   const shopMoneyEl = document.getElementById('shop-money');
   const shopTokensEl = document.getElementById('shop-tokens');
@@ -42,6 +54,9 @@ window.GoldGame = window.GoldGame || {};
   const btnStoryGo = document.getElementById('btn-story-go');
   const btnEndless = document.getElementById('btn-endless');
   const btnVictoryRestart = document.getElementById('btn-victory-restart');
+  const totalWealthEl = document.getElementById('total-wealth');
+  const couponListEl = document.getElementById('coupon-list');
+  const btnCloseCoupons = document.getElementById('btn-close-coupons');
   const touchControls = document.querySelector('.touch-controls');
   const btnLeft = document.getElementById('btn-left');
   const btnRight = document.getElementById('btn-right');
@@ -61,6 +76,39 @@ window.GoldGame = window.GoldGame || {};
       text: '老礦工：「最後一關卡來到維加斯！只要撐過第 9 關賺滿資金，就能徹底贖回我們的百年老礦場，衝啊！」',
     },
   };
+
+  const REWARD_STORAGE_KEY = 'gold_miner_rewards_v1';
+
+  /**
+   * 讀取跨局累積財富與兌換紀錄
+   * @returns {{totalWealth: number, redeemed: Record<string, string>}}
+   */
+  function loadRewardData() {
+    try {
+      const raw = localStorage.getItem(REWARD_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          totalWealth: Number(parsed.totalWealth) || 0,
+          redeemed: parsed.redeemed && typeof parsed.redeemed === 'object' ? parsed.redeemed : {},
+        };
+      }
+    } catch {
+      // 忽略瀏覽器隱私模式或讀取錯誤
+    }
+    return { totalWealth: 0, redeemed: {} };
+  }
+
+  function saveRewardData(data) {
+    try {
+      localStorage.setItem(REWARD_STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      // 忽略寫入失敗
+    }
+  }
+
+  const rewardData = loadRewardData();
+  let phaseBeforeCoupons = null;
 
   /**
    * 遊戲狀態物件
@@ -278,6 +326,121 @@ window.GoldGame = window.GoldGame || {};
       state.bombs > 0 &&
       hasGrabbingCart;
     btnBomb.disabled = !canUseBomb;
+
+    const unclaimedCount = REWARD_COUPONS.filter(
+      (c) => rewardData.totalWealth >= c.threshold && !rewardData.redeemed[c.id]
+    ).length;
+    couponBadge.textContent = String(unclaimedCount);
+    couponBadge.classList.toggle('hidden', unclaimedCount === 0);
+  }
+
+  /**
+   * 累加金錢並同步更新跨局兌換券存摺（作弊模式不計入）
+   * @param {number} amount
+   */
+  function addEarnedMoney(amount) {
+    state.money += amount;
+    if (state.cheatMode || amount <= 0) return;
+
+    const prevWealth = rewardData.totalWealth;
+    rewardData.totalWealth += amount;
+    saveRewardData(rewardData);
+
+    for (const coupon of REWARD_COUPONS) {
+      if (prevWealth < coupon.threshold && rewardData.totalWealth >= coupon.threshold) {
+        addFloatingText(
+          CONFIG.CANVAS_WIDTH / 2,
+          CONFIG.GROUND_Y + 95,
+          `解鎖兌換券：${coupon.title}!`,
+          '#ff8787'
+        );
+      }
+    }
+  }
+
+  /**
+   * 開啟實體兌換券視窗（遊玩中自動暫停）
+   */
+  function openCoupons() {
+    if (state.phase === 'coupons') return;
+    phaseBeforeCoupons = state.phase;
+    if (state.phase === 'playing') {
+      state.phase = 'coupons';
+      clearMoveInputs();
+    }
+    renderCoupons();
+    overlayCoupons.classList.remove('hidden');
+  }
+
+  function closeCoupons() {
+    overlayCoupons.classList.add('hidden');
+    if (phaseBeforeCoupons) {
+      state.phase = phaseBeforeCoupons;
+      phaseBeforeCoupons = null;
+    }
+  }
+
+  function renderCoupons() {
+    totalWealthEl.textContent = `$${rewardData.totalWealth.toLocaleString()}`;
+    couponListEl.innerHTML = '';
+
+    for (const coupon of REWARD_COUPONS) {
+      const unlocked = rewardData.totalWealth >= coupon.threshold;
+      const redeemedAt = rewardData.redeemed[coupon.id];
+
+      const card = document.createElement('div');
+      card.className = `coupon-card${unlocked ? ' unlocked' : ''}`;
+
+      const info = document.createElement('div');
+      info.className = 'coupon-info';
+      const title = document.createElement('h3');
+      title.textContent = `${coupon.title}（$${coupon.threshold.toLocaleString()}）`;
+      const desc = document.createElement('p');
+      desc.textContent = coupon.description;
+      const prog = document.createElement('div');
+      prog.className = 'coupon-progress';
+
+      if (redeemedAt) {
+        prog.textContent = `已於 ${redeemedAt} 兌換`;
+      } else if (unlocked) {
+        prog.textContent = '已達成！可隨時兌換';
+      } else {
+        const remaining = coupon.threshold - rewardData.totalWealth;
+        prog.textContent = `還差 $${remaining.toLocaleString()}`;
+      }
+
+      info.appendChild(title);
+      info.appendChild(desc);
+      info.appendChild(prog);
+      card.appendChild(info);
+
+      if (redeemedAt) {
+        const status = document.createElement('span');
+        status.className = 'coupon-status';
+        status.textContent = '已兌換';
+        card.appendChild(status);
+      } else {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-buy';
+        btn.textContent = unlocked ? '立即兌換' : '未解鎖';
+        btn.disabled = !unlocked;
+        btn.addEventListener('click', () => {
+          if (!unlocked || rewardData.redeemed[coupon.id]) return;
+          if (!window.confirm(`確定要現在兌換「${coupon.title}」嗎？兌換後請給對方看或截圖留念！`)) {
+            return;
+          }
+          const now = new Date();
+          rewardData.redeemed[coupon.id] = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
+          saveRewardData(rewardData);
+          updateHud();
+          renderCoupons();
+        });
+        card.appendChild(btn);
+      }
+
+      couponListEl.appendChild(card);
+    }
   }
 
   /**
@@ -373,13 +536,13 @@ window.GoldGame = window.GoldGame || {};
     if (item.type === 'token') {
       state.tokens += 1;
       const earned = Math.round(item.value * comboMult);
-      state.money += earned;
+      addEarnedMoney(earned);
       addFloatingText(tipX, tipY, `+$${earned} 代幣+1${comboTag}`, '#e9ecef');
     } else if (item.type === 'bag') {
       const roll = Math.random();
       if (state.hasClover && roll < 0.45) {
         const bonus = Math.round((500 + Math.floor(Math.random() * 4) * 100) * comboMult);
-        state.money += bonus;
+        addEarnedMoney(bonus);
         addFloatingText(tipX, tipY, `+$${bonus}${comboTag}`, '#63d2ff');
       } else if (roll < 0.25) {
         state.bombs += 1;
@@ -389,7 +552,7 @@ window.GoldGame = window.GoldGame || {};
         addFloatingText(tipX, tipY, `力量提升!${comboTag}`, '#8ce99a');
       } else {
         const bonus = Math.round((150 + Math.floor(Math.random() * 6) * 50) * comboMult);
-        state.money += bonus;
+        addEarnedMoney(bonus);
         addFloatingText(tipX, tipY, `+$${bonus}${comboTag}`, '#f6c445');
       }
     } else {
@@ -398,7 +561,7 @@ window.GoldGame = window.GoldGame || {};
         baseVal *= 4;
       }
       const earned = Math.round(baseVal * comboMult);
-      state.money += earned;
+      addEarnedMoney(earned);
       addFloatingText(tipX, tipY, `+$${earned}${comboTag}`, '#f6c445');
     }
 
@@ -541,14 +704,14 @@ window.GoldGame = window.GoldGame || {};
             slotResultEl.textContent = '大獎：炸彈 +3!';
           } else {
             const prize = r1 === '7' ? 800 : 500;
-            state.money += prize;
+            addEarnedMoney(prize);
             slotResultEl.textContent = `大獎：+$${prize}!`;
           }
         } else if (r1 === r2 || r2 === r3 || r1 === r3) {
-          state.money += 200;
+          addEarnedMoney(200);
           slotResultEl.textContent = '中獎：+$200!';
         } else {
-          state.money += 50;
+          addEarnedMoney(50);
           slotResultEl.textContent = '安慰獎：+$50';
         }
 
@@ -709,20 +872,25 @@ window.GoldGame = window.GoldGame || {};
     // 依關卡切換地區主題背景（0: 澳洲荒野, 1: 夏威夷海灘, 2: 維加斯夜景）
     drawThemeSky(ctx, w, groundY, getThemeIndex(state.level), state.elapsedTime);
 
-    // 下方地底土層（分層色塊）
-    ctx.fillStyle = '#5c3c24';
-    ctx.fillRect(0, groundY, w, h - groundY);
-    ctx.fillStyle = '#4d311c';
-    ctx.fillRect(0, groundY + 165, w, h - groundY - 165);
-    ctx.fillStyle = '#3f2716';
-    ctx.fillRect(0, groundY + 330, w, h - groundY - 330);
+    // 下方地底土層（優先使用卡通土層背景圖）
+    const soilBg = ns.getSprite ? ns.getSprite('bg_soil') : null;
+    if (soilBg) {
+      ctx.drawImage(soilBg, 0, groundY, w, h - groundY);
+    } else {
+      ctx.fillStyle = '#5c3c24';
+      ctx.fillRect(0, groundY, w, h - groundY);
+      ctx.fillStyle = '#4d311c';
+      ctx.fillRect(0, groundY + 165, w, h - groundY - 165);
+      ctx.fillStyle = '#3f2716';
+      ctx.fillRect(0, groundY + 330, w, h - groundY - 330);
 
-    // 地底鵝卵石與土塊紋理
-    for (const p of state.bgPebbles) {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = p.color;
-      ctx.fill();
+      // 地底鵝卵石與土塊紋理
+      for (const p of state.bgPebbles) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+      }
     }
 
     // 地表木頭橫樑軌道（粗黑描邊卡通風格）
@@ -790,32 +958,37 @@ window.GoldGame = window.GoldGame || {};
    */
   function drawThemeSky(ctx, w, groundY, themeIndex, elapsedTime) {
     if (themeIndex === 1) {
-      // 夏威夷海灘
-      ctx.fillStyle = '#99d5f2';
+      // 夏威夷海灘（卡通向量精繪）
+      ctx.fillStyle = '#8ce0ff';
       ctx.fillRect(0, 0, w, groundY);
-      ctx.fillStyle = '#4dabf7';
-      ctx.fillRect(0, groundY - 26, w, 26);
-      // 小島與椰子樹剪影
-      ctx.fillStyle = '#e8c782';
+
+      // 卡通雲朵（粗黑描邊）
+      drawCartoonCloud(ctx, 110, 32, 0.9);
+      drawCartoonCloud(ctx, 430, 24, 0.75);
+      drawCartoonCloud(ctx, 730, 34, 1.0);
+
+      // 海平面與海浪
+      ctx.fillStyle = '#339af0';
+      ctx.fillRect(0, groundY - 28, w, 28);
+      ctx.strokeStyle = '#1b1410';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(160, groundY, 45, Math.PI, 0);
-      ctx.fill();
-      ctx.strokeStyle = '#6e4726';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(160, groundY - 38);
-      ctx.quadraticCurveTo(170, groundY - 62, 182, groundY - 70);
+      ctx.moveTo(0, groundY - 28);
+      ctx.lineTo(w, groundY - 28);
       ctx.stroke();
-      ctx.fillStyle = '#2f9e44';
-      ctx.beginPath();
-      ctx.ellipse(172, groundY - 72, 14, 5, -0.3, 0, Math.PI * 2);
-      ctx.ellipse(192, groundY - 68, 14, 5, 0.4, 0, Math.PI * 2);
-      ctx.fill();
+
+      // 沙灘小島與雙側椰子樹
+      drawPalmIsland(ctx, 160, groundY);
+      drawPalmIsland(ctx, 760, groundY);
     } else if (themeIndex === 2) {
       // 維加斯夜景
+      const vegasBg = ns.getSprite ? ns.getSprite('bg_vegas') : null;
+      if (vegasBg) {
+        ctx.drawImage(vegasBg, 0, 0, w, groundY);
+        return;
+      }
       ctx.fillStyle = '#222042';
       ctx.fillRect(0, 0, w, groundY);
-      // 城市建築剪影
       const buildings = [
         [40, 52, 46],
         [95, 68, 38],
@@ -829,14 +1002,18 @@ window.GoldGame = window.GoldGame || {};
       for (const [bx, bh, bw] of buildings) {
         ctx.fillRect(bx, groundY - bh, bw, bh);
       }
-      // 閃爍霓虹燈點
       for (let i = 0; i < 12; i++) {
         const blink = Math.sin(elapsedTime * 4 + i) > 0;
         ctx.fillStyle = blink ? '#ff6b6b' : '#ffd43b';
         ctx.fillRect(55 + i * 72, 22 + (i % 3) * 14, 4, 4);
       }
     } else {
-      // 澳洲荒野（暖黃天空 + 紅棕巨岩）
+      // 澳洲荒野
+      const ausBg = ns.getSprite ? ns.getSprite('bg_australia') : null;
+      if (ausBg) {
+        ctx.drawImage(ausBg, 0, 0, w, groundY);
+        return;
+      }
       ctx.fillStyle = '#edd287';
       ctx.fillRect(0, 0, w, groundY);
       ctx.fillStyle = '#d18e54';
@@ -850,6 +1027,58 @@ window.GoldGame = window.GoldGame || {};
       ctx.lineTo(w, groundY);
       ctx.closePath();
       ctx.fill();
+    }
+  }
+
+  function drawCartoonCloud(ctx, cx, cy, scale) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#1b1410';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(-14, 4, 10, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.arc(0, -2, 13, Math.PI * 1.0, Math.PI * 2.0);
+    ctx.arc(15, 4, 10, Math.PI * 1.5, Math.PI * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPalmIsland(ctx, ix, groundY) {
+    ctx.fillStyle = '#f3d082';
+    ctx.strokeStyle = '#1b1410';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(ix, groundY, 38, Math.PI, 0);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#8d5b3e';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(ix, groundY - 34);
+    ctx.quadraticCurveTo(ix + 8, groundY - 58, ix + 18, groundY - 68);
+    ctx.stroke();
+
+    ctx.fillStyle = '#40c057';
+    ctx.strokeStyle = '#1b1410';
+    ctx.lineWidth = 2;
+    for (const [dx, dy, rot] of [
+      [-12, -2, -0.4],
+      [12, 0, 0.4],
+      [0, -8, 0],
+    ]) {
+      ctx.save();
+      ctx.translate(ix + 18 + dx, groundY - 68 + dy);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -979,6 +1208,8 @@ window.GoldGame = window.GoldGame || {};
   });
 
   btnBomb.addEventListener('click', () => triggerBomb());
+  btnCoupons.addEventListener('click', openCoupons);
+  btnCloseCoupons.addEventListener('click', closeCoupons);
   btnSpin.addEventListener('click', spinSlotMachine);
   btnStart1p.addEventListener('click', () => startNewGame(1));
   btnStart2p.addEventListener('click', () => startNewGame(2));

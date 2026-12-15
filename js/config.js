@@ -159,6 +159,36 @@ window.GoldGame.SHOP_ITEMS = [
 ];
 
 /**
+ * 實體兌換券門檻清單（跨局累積總財富解鎖）
+ */
+window.GoldGame.REWARD_COUPONS = [
+  {
+    id: 'massage',
+    threshold: 10000,
+    title: '專屬按摩券',
+    description: '憑券可兌換專屬肩頸 / 全身按摩一次',
+  },
+  {
+    id: 'dinner',
+    threshold: 20000,
+    title: '美味大餐兌換券',
+    description: '憑券可指定想吃的餐廳，由我請客吃飯',
+  },
+  {
+    id: 'shoes',
+    threshold: 200000,
+    title: '夢幻新鞋兌換券',
+    description: '憑券可挑選一雙喜歡的新鞋子帶回家',
+  },
+  {
+    id: 'travel',
+    threshold: 1000000,
+    title: '雙人出國旅遊兌換券',
+    description: '終極大獎！憑券一起規劃一趟快樂的出國旅行',
+  },
+];
+
+/**
  * 計算第 level 關的目標金額
  * @param {number} level
  * @param {number} [playerCount=1]

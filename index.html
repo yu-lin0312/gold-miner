@@ -53,6 +53,14 @@
           </svg>
           <span>炸彈</span>
         </button>
+        <button id="btn-coupons" class="btn-icon" type="button" title="查看實體兌換券">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="8" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 8v12M3 12h18M12 8c-2-3-5-3-5-1s3 1 5 1zm0 0c2-3 5-3 5-1s-3 1-5 1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>兌換券</span>
+          <span id="coupon-badge" class="badge hidden">0</span>
+        </button>
       </div>
     </header>
 
@@ -135,6 +143,18 @@
           </div>
         </div>
       </section>
+
+      <!-- 實體兌換券遮罩 -->
+      <section id="overlay-coupons" class="overlay hidden">
+        <div class="modal modal-shop">
+          <h2>專屬實體兌換券</h2>
+          <p class="modal-summary">
+            累積總財富：<strong id="total-wealth">$0</strong>
+          </p>
+          <div id="coupon-list" class="coupon-list"></div>
+          <button id="btn-close-coupons" class="btn-primary" type="button">關閉</button>
+        </div>
+      </section>
     </div>
 
     <!-- 行動裝置 / 滑鼠輔助控制列 -->
@@ -154,6 +174,7 @@
   </main>
 
   <script defer src="js/config.js"></script>
+  <script defer src="js/sprites.js"></script>
   <script defer src="js/items.js"></script>
   <script defer src="js/cart.js"></script>
   <script defer src="js/game.js"></script>

@@ -338,6 +338,68 @@ kbd {
   justify-content: center;
 }
 
+.badge {
+  background-color: #e03131;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+
+.badge.hidden {
+  display: none;
+}
+
+.coupon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.coupon-card {
+  background-color: #241e19;
+  border: 1px solid #4a3d33;
+  border-radius: 6px;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+}
+
+.coupon-card.unlocked {
+  border-color: #d99b26;
+}
+
+.coupon-info h3 {
+  font-size: 15px;
+  color: #f6c445;
+}
+
+.coupon-card:not(.unlocked) .coupon-info h3 {
+  color: #b8aa99;
+}
+
+.coupon-info p {
+  font-size: 13px;
+  color: #e2d9cd;
+  margin-top: 2px;
+}
+
+.coupon-progress {
+  font-size: 12px;
+  color: #b8aa99;
+  margin-top: 4px;
+}
+
+.coupon-status {
+  font-size: 13px;
+  color: #8ce99a;
+  white-space: nowrap;
+}
+
 .btn-control {
   background-color: #2d2620;
   border: 1px solid #4a3d33;
