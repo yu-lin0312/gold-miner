@@ -65,26 +65,26 @@ window.GoldGame = window.GoldGame || {};
       pool.push('hourglass');
       pool.push('golden_beetle');
     } else {
-      // 第 1 關以黃金、石頭為主（加 1 個時鐘沙漏體驗），第 2 關起逐步解鎖各類特別物品與陷阱
+      // 第 1 關增加石頭路障數量，第 2 關起大量出現陷阱、TNT 與障礙物提高難度
       const largeGoldCount = Math.round((2 + Math.min(2, Math.floor(level / 2))) * mult);
-      const medGoldCount = Math.round((3 + Math.min(3, level)) * mult);
-      const smallGoldCount = Math.round((4 + Math.min(3, level)) * mult);
-      const rockLargeCount = Math.round((2 + Math.min(2, Math.floor(level / 2))) * mult);
-      const rockSmallCount = 3 + Math.min(2, level);
+      const medGoldCount = Math.round((2 + Math.min(3, level)) * mult);
+      const smallGoldCount = Math.round((3 + Math.min(3, level)) * mult);
+      const rockLargeCount = Math.round((3 + Math.min(4, Math.floor((level + 1) / 2))) * mult);
+      const rockSmallCount = 5 + Math.min(4, level);
       const bagCount = level === 1 ? 1 : 1 + (level % 2) + (playerCount === 2 ? 1 : 0);
 
       const hourglassCount = level === 1 || level >= 3 ? 1 : 0;
       const diamondCount =
-        (level >= 2 ? Math.min(5, Math.floor(level / 2) + (playerCount === 2 ? 1 : 0)) : 0) +
+        (level >= 2 ? Math.min(4, Math.floor(level / 2) + (playerCount === 2 ? 1 : 0)) : 0) +
         extraDiamonds;
-      const moleCount = level >= 2 ? Math.min(3, Math.floor(level / 2)) : 0;
+      const moleCount = level >= 2 ? Math.min(4, 1 + Math.floor(level / 2)) : 0;
       const tokenCount = level >= 2 ? 1 + (level % 2) : 0;
-      const fossilCount = level >= 2 ? Math.min(2, Math.floor(level / 2)) : 0;
-      const spikeCount = level >= 2 ? Math.min(3, Math.floor(level / 2)) : 0;
+      const fossilCount = level >= 2 ? Math.min(3, 1 + Math.floor(level / 2)) : 0;
+      const spikeCount = level >= 2 ? Math.min(4, Math.floor((level + 1) / 2)) : 0;
+      const tntCount = level >= 2 ? Math.min(3, Math.floor((level + 1) / 2)) : 0;
 
       const moleDiamondCount = level >= 4 ? Math.min(2, Math.floor(level / 3)) : 0;
-      const leprechaunCount = level >= 4 ? 1 : 0;
-      const tntCount = level >= 4 ? Math.min(2, Math.floor(level / 3)) : 0;
+      const leprechaunCount = level >= 4 ? Math.min(2, Math.floor(level / 3)) : 0;
       const beetleCount = level >= 4 ? 1 : 0;
 
       // 優先放入特別物品與新元素，確保不會因空間滿而被略過
