@@ -55,6 +55,7 @@ window.GoldGame = window.GoldGame || {};
   const btnEndless = document.getElementById('btn-endless');
   const btnVictoryRestart = document.getElementById('btn-victory-restart');
   const totalWealthEl = document.getElementById('total-wealth');
+  const bestSingleRunEl = document.getElementById('best-single-run');
   const couponListEl = document.getElementById('coupon-list');
   const btnCloseCoupons = document.getElementById('btn-close-coupons');
   const touchControls = document.querySelector('.touch-controls');
@@ -80,8 +81,8 @@ window.GoldGame = window.GoldGame || {};
   const REWARD_STORAGE_KEY = 'gold_miner_rewards_v1';
 
   /**
-   * 讀取跨局累積財富與兌換紀錄
-   * @returns {{totalWealth: number, redeemed: Record<string, string>}}
+   * 讀取跨局累積財富、單局最高紀錄與兌換紀錄
+   * @returns {{totalWealth: number, bestSingleRun: number, redeemed: Record<string, string>}}
    */
   function loadRewardData() {
     try {
@@ -90,13 +91,14 @@ window.GoldGame = window.GoldGame || {};
         const parsed = JSON.parse(raw);
         return {
           totalWealth: Number(parsed.totalWealth) || 0,
+          bestSingleRun: Number(parsed.bestSingleRun) || 0,
           redeemed: parsed.redeemed && typeof parsed.redeemed === 'object' ? parsed.redeemed : {},
         };
       }
     } catch {
       // 忽略瀏覽器隱私模式或讀取錯誤
     }
-    return { totalWealth: 0, redeemed: {} };
+    return { totalWealth: 0, bestSingleRun: 0, redeemed: {} };
   }
 
   function saveRewardData(data) {
@@ -119,6 +121,7 @@ window.GoldGame = window.GoldGame || {};
     playerCount: 1,
     level: 1,
     money: 0,
+    levelStartMoney: 0,
     target: getLevelTarget(1, 1),
     timeLeft: CONFIG.LEVEL_DURATION,
     bombs: 1,
@@ -217,6 +220,7 @@ window.GoldGame = window.GoldGame || {};
    */
   function startLevel(level) {
     state.level = level;
+    state.levelStartMoney = state.money;
     state.target = getLevelTarget(level, state.playerCount);
     state.timeLeft = CONFIG.LEVEL_DURATION;
     state.items = generateLevelItems(level, state.playerCount);
@@ -327,27 +331,62 @@ window.GoldGame = window.GoldGame || {};
       hasGrabbingCart;
     btnBomb.disabled = !canUseBomb;
 
-    const unclaimedCount = REWARD_COUPONS.filter(
-      (c) => rewardData.totalWealth >= c.threshold && !rewardData.redeemed[c.id]
-    ).length;
+    const unclaimedCount = REWARD_COUPONS.filter((c) => {
+      const val = c.mode === 'single' ? rewardData.bestSingleRun : rewardData.totalWealth;
+      return val >= c.threshold && !rewardData.redeemed[c.id];
+    }).length;
     couponBadge.textContent = String(unclaimedCount);
     couponBadge.classList.toggle('hidden', unclaimedCount === 0);
   }
 
   /**
-   * 累加金錢並同步更新跨局兌換券存摺（作弊模式不計入）
+   * 累加金錢並檢查是否刷新單局最高紀錄（作弊模式不計入）
    * @param {number} amount
    */
   function addEarnedMoney(amount) {
     state.money += amount;
     if (state.cheatMode || amount <= 0) return;
 
+    if (state.money > rewardData.bestSingleRun) {
+      const prevBest = rewardData.bestSingleRun;
+      rewardData.bestSingleRun = state.money;
+      saveRewardData(rewardData);
+
+      for (const coupon of REWARD_COUPONS) {
+        if (
+          coupon.mode === 'single' &&
+          prevBest < coupon.threshold &&
+          rewardData.bestSingleRun >= coupon.threshold
+        ) {
+          addFloatingText(
+            CONFIG.CANVAS_WIDTH / 2,
+            CONFIG.GROUND_Y + 95,
+            `解鎖兌換券：${coupon.title}!`,
+            '#ff8787'
+          );
+        }
+      }
+    }
+  }
+
+  /**
+   * 只有當關成功過關時，才把本關淨賺金額存入累積財富（防刷關）
+   */
+  function recordLevelClearWealth() {
+    if (state.cheatMode) return;
+    const earnedThisLevel = Math.max(0, state.money - state.levelStartMoney);
+    if (earnedThisLevel <= 0) return;
+
     const prevWealth = rewardData.totalWealth;
-    rewardData.totalWealth += amount;
+    rewardData.totalWealth += earnedThisLevel;
     saveRewardData(rewardData);
 
     for (const coupon of REWARD_COUPONS) {
-      if (prevWealth < coupon.threshold && rewardData.totalWealth >= coupon.threshold) {
+      if (
+        coupon.mode === 'cumulative' &&
+        prevWealth < coupon.threshold &&
+        rewardData.totalWealth >= coupon.threshold
+      ) {
         addFloatingText(
           CONFIG.CANVAS_WIDTH / 2,
           CONFIG.GROUND_Y + 95,
@@ -356,6 +395,7 @@ window.GoldGame = window.GoldGame || {};
         );
       }
     }
+    updateHud();
   }
 
   /**
@@ -382,10 +422,13 @@ window.GoldGame = window.GoldGame || {};
 
   function renderCoupons() {
     totalWealthEl.textContent = `$${rewardData.totalWealth.toLocaleString()}`;
+    bestSingleRunEl.textContent = `$${rewardData.bestSingleRun.toLocaleString()}`;
     couponListEl.innerHTML = '';
 
     for (const coupon of REWARD_COUPONS) {
-      const unlocked = rewardData.totalWealth >= coupon.threshold;
+      const currentVal =
+        coupon.mode === 'single' ? rewardData.bestSingleRun : rewardData.totalWealth;
+      const unlocked = currentVal >= coupon.threshold;
       const redeemedAt = rewardData.redeemed[coupon.id];
 
       const card = document.createElement('div');
@@ -394,7 +437,8 @@ window.GoldGame = window.GoldGame || {};
       const info = document.createElement('div');
       info.className = 'coupon-info';
       const title = document.createElement('h3');
-      title.textContent = `${coupon.title}（$${coupon.threshold.toLocaleString()}）`;
+      const modeTag = coupon.mode === 'single' ? '單局達標' : '過關累積';
+      title.textContent = `${coupon.title}（${modeTag} $${coupon.threshold.toLocaleString()}）`;
       const desc = document.createElement('p');
       desc.textContent = coupon.description;
       const prog = document.createElement('div');
@@ -405,7 +449,7 @@ window.GoldGame = window.GoldGame || {};
       } else if (unlocked) {
         prog.textContent = '已達成！可隨時兌換';
       } else {
-        const remaining = coupon.threshold - rewardData.totalWealth;
+        const remaining = coupon.threshold - currentVal;
         prog.textContent = `還差 $${remaining.toLocaleString()}`;
       }
 
@@ -640,6 +684,7 @@ window.GoldGame = window.GoldGame || {};
    */
   function handleTimeUp() {
     if (state.money >= state.target) {
+      recordLevelClearWealth();
       if (state.level === 9 && !state.storyCompleted) {
         state.storyCompleted = true;
         state.phase = 'victory';

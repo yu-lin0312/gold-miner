@@ -164,27 +164,31 @@ window.GoldGame.SHOP_ITEMS = [
 window.GoldGame.REWARD_COUPONS = [
   {
     id: 'massage',
+    mode: 'cumulative',
     threshold: 10000,
     title: '專屬按摩券',
-    description: '憑券可兌換專屬肩頸 / 全身按摩一次',
+    description: '過關累積總財富達標，即可兌換肩頸 / 全身按摩一次',
   },
   {
     id: 'dinner',
+    mode: 'single',
     threshold: 20000,
     title: '美味大餐兌換券',
-    description: '憑券可指定想吃的餐廳，由我請客吃飯',
+    description: '單局內賺到目標金額，由我請客吃一頓大餐',
   },
   {
     id: 'shoes',
+    mode: 'single',
     threshold: 200000,
     title: '夢幻新鞋兌換券',
-    description: '憑券可挑選一雙喜歡的新鞋子帶回家',
+    description: '單局無盡挑戰達標，挑選一雙喜歡的新鞋子帶回家',
   },
   {
     id: 'travel',
+    mode: 'single',
     threshold: 1000000,
     title: '雙人出國旅遊兌換券',
-    description: '終極大獎！憑券一起規劃一趟快樂的出國旅行',
+    description: '終極傳說單局百萬挑戰！一起規劃快樂出國旅行',
   },
 ];
 
