@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>黃金礦工</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-container">
+    <!-- 頂部資訊列 -->
+    <header class="hud">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">關卡</span>
+          <span id="hud-level" class="hud-value">1</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">金額</span>
+          <span id="hud-money" class="hud-value">$0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">目標</span>
+          <span id="hud-target" class="hud-value">$650</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-item">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 9v4l2.5 2.5M9.5 3h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span id="hud-time" class="hud-value">60</span>
+        </div>
+        <div class="hud-item">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="14" r="6" fill="currentColor"/>
+            <path d="M15 9l3-3M18 6l2-1M18 6l1 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span id="hud-bombs" class="hud-value">1</span>
+        </div>
+        <div class="hud-item">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 7l1.5 3.2 3.5.5-2.5 2.4.6 3.5-3.1-1.6-3.1 1.6.6-3.5L7 10.7l3.5-.5z" fill="currentColor"/>
+          </svg>
+          <span id="hud-tokens" class="hud-value">0</span>
+        </div>
+        <button id="btn-bomb" class="btn-icon" type="button" title="使用炸彈 (上鍵)">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 4l2-2m3 5l2-2M12 7a7 7 0 1 0 7 7 7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>炸彈</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 遊戲畫布區 -->
+    <div class="canvas-wrapper">
+      <canvas id="game-canvas" width="900" height="600"></canvas>
+
+      <!-- 開始遮罩 -->
+      <section id="overlay-start" class="overlay">
+        <div class="modal">
+          <h1>黃金礦工</h1>
+          <ul class="controls-list">
+            <li><strong>單人</strong>：<kbd>←</kbd> <kbd>→</kbd> 移動、<kbd>↓</kbd> / <kbd>空白鍵</kbd> 下鉤、<kbd>↑</kbd> 炸彈</li>
+            <li><strong>雙人 1P</strong>：<kbd>A</kbd> <kbd>D</kbd> 移動、<kbd>S</kbd> 下鉤、<kbd>W</kbd> 炸彈</li>
+            <li><strong>雙人 2P</strong>：<kbd>←</kbd> <kbd>→</kbd> 移動、<kbd>↓</kbd> 下鉤、<kbd>↑</kbd> 炸彈</li>
+          </ul>
+          <div class="mode-buttons">
+            <button id="btn-start-1p" class="btn-primary" type="button">單人模式</button>
+            <button id="btn-start-2p" class="btn-secondary" type="button">雙人合作</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 過關 / 商店遮罩 -->
+      <section id="overlay-shop" class="overlay hidden">
+        <div class="modal modal-shop">
+          <h2>過關商店</h2>
+          <p class="modal-summary">
+            目前金額：<strong id="shop-money">$0</strong> ｜
+            代幣：<strong id="shop-tokens">0</strong> 枚
+          </p>
+          <div class="slot-box">
+            <div class="slot-reels">
+              <span id="slot-reel-1" class="slot-reel">7</span>
+              <span id="slot-reel-2" class="slot-reel">7</span>
+              <span id="slot-reel-3" class="slot-reel">7</span>
+            </div>
+            <div class="slot-actions">
+              <button id="btn-spin" class="btn-secondary btn-spin" type="button">拉霸抽獎 (1 代幣)</button>
+              <span id="slot-result" class="slot-result"></span>
+            </div>
+          </div>
+          <div class="shop-items" id="shop-items"></div>
+          <button id="btn-next-level" class="btn-primary" type="button">進入下一關</button>
+        </div>
+      </section>
+
+      <!-- 遊戲結束遮罩 -->
+      <section id="overlay-gameover" class="overlay hidden">
+        <div class="modal">
+          <h2>時間到，未達目標</h2>
+          <p class="modal-summary">
+            到達關卡：<strong id="gameover-level">1</strong><br>
+            累積金額：<strong id="gameover-money">$0</strong>
+          </p>
+          <button id="btn-restart" class="btn-primary" type="button">重新開始</button>
+        </div>
+      </section>
+
+      <!-- 故事章節過場遮罩 -->
+      <section id="overlay-story" class="overlay hidden">
+        <div class="modal">
+          <h2 id="story-title">第一章：澳洲荒野</h2>
+          <p id="story-text" class="story-quote"></p>
+          <button id="btn-story-go" class="btn-primary" type="button">出發挖礦</button>
+        </div>
+      </section>
+
+      <!-- 故事通關結局遮罩 -->
+      <section id="overlay-victory" class="overlay hidden">
+        <div class="modal">
+          <h2>成功贖回老礦場！</h2>
+          <p class="modal-summary">
+            老礦工靠著一路進化與堅持，在維加斯賺足了最後一筆資金，成功保住了百年老礦場！<br>
+            最終累積金額：<strong id="victory-money">$0</strong>
+          </p>
+          <div class="mode-buttons">
+            <button id="btn-endless" class="btn-primary" type="button">繼續無盡挑戰</button>
+            <button id="btn-victory-restart" class="btn-secondary" type="button">重新開始</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 行動裝置 / 滑鼠輔助控制列 -->
+    <footer class="touch-controls">
+      <button id="btn-left" class="btn-control" type="button" aria-label="向左移動">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button id="btn-grab" class="btn-control btn-control-main" type="button">下鉤</button>
+      <button id="btn-right" class="btn-control" type="button" aria-label="向右移動">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </footer>
+  </main>
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/items.js"></script>
+  <script defer src="js/cart.js"></script>
+  <script defer src="js/game.js"></script>
+</body>
+</html>
